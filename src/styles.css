@@ -171,3 +171,5 @@ table.sheet { width: 100%; border-collapse: collapse; font-size: 14px; }
   .entry-date { width: 100%; flex-direction: row; gap: 8px; align-items: baseline; }
 }
 .milestone-photo { width: 100%; max-height: 280px; object-fit: cover; display: block; border-radius: 22px; }
+.scan-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.scan-actions .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; }

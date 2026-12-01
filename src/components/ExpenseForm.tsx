@@ -4,7 +4,7 @@ import { CATEGORIES, type Category, type Expense } from "../lib/types";
 import { amountInput, parseAmount, uid } from "../lib/format";
 import { today } from "../lib/pregnancy";
 import { compressImage } from "../lib/image";
-import { CameraIcon, Modal, Photo, errorText, useFilePicker } from "./common";
+import { CameraIcon, ImageIcon, Modal, Photo, errorText, useFilePicker } from "./common";
 
 interface Props {
   store: Store;
@@ -25,7 +25,7 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
   const [busy, setBusy] = useState<"" | "scan" | "save" | "delete">("");
   const [error, setError] = useState("");
 
-  const picker = useFilePicker(async ([file]) => {
+  async function handleBill([file]: File[]) {
     setError("");
     setBusy("scan");
     try {
@@ -46,7 +46,9 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
     } finally {
       setBusy("");
     }
-  }, { capture: true });
+  }
+  const camera = useFilePicker(handleBill, { capture: true });
+  const library = useFilePicker(handleBill);
 
   const amountNum = parseAmount(amount);
   const canSave = name.trim() && amountNum > 0 && category && date && !busy;
@@ -87,7 +89,8 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
 
   return (
     <Modal title={initial ? "Sửa khoản chi" : "Thêm khoản chi"} onClose={onClose}>
-      {picker.input}
+      {camera.input}
+      {library.input}
       {receipt || preview ? (
         <div className="scanned">
           {preview ? <img src={preview} alt="Ảnh bill" /> : <Photo store={store} refId={receipt!} alt="Ảnh bill" />}
@@ -102,15 +105,25 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
             ) : (
               <span className="msg">Ảnh bill đã đính kèm.</span>
             )}
-            <button className="chip-btn" style={{ alignSelf: "flex-start" }} onClick={picker.open} disabled={!!busy}>Chụp lại</button>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <button className="chip-btn" onClick={camera.open} disabled={!!busy}>Chụp lại</button>
+              <button className="chip-btn" onClick={library.open} disabled={!!busy}>Chọn ảnh khác</button>
+            </div>
           </div>
         </div>
       ) : (
-        <button className="scan" onClick={picker.open} disabled={!!busy}>
-          <span className="scan-icon"><CameraIcon size={24} /></span>
-          <span style={{ fontWeight: 500 }}>Chụp bill để AI tự điền</span>
+        <div className="scan">
+          <span style={{ fontWeight: 500 }}>Có bill? Để AI tự điền</span>
+          <div className="scan-actions">
+            <button className="btn lime" onClick={camera.open} disabled={!!busy}>
+              <CameraIcon size={18} /> Chụp bill
+            </button>
+            <button className="btn" onClick={library.open} disabled={!!busy}>
+              <ImageIcon size={18} /> Chọn từ thư viện
+            </button>
+          </div>
           <small>{store.mode === "local" ? "Chế độ dùng thử: chỉ lưu ảnh, AI cần Supabase" : "Không có bill? Nhập tay ngay bên dưới"}</small>
-        </button>
+        </div>
       )}
 
       {error && <div className="error">{error}</div>}
