@@ -1,0 +1,172 @@
+import { useState } from "react";
+import type { Store } from "../lib/store";
+import { CATEGORIES, type Category, type Expense } from "../lib/types";
+import { amountInput, parseAmount, uid } from "../lib/format";
+import { today } from "../lib/pregnancy";
+import { compressImage } from "../lib/image";
+import { CameraIcon, Modal, Photo, errorText, useFilePicker } from "./common";
+
+interface Props {
+  store: Store;
+  initial?: Expense;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [amount, setAmount] = useState(amountInput(initial?.amount ?? 0));
+  const [date, setDate] = useState(initial?.date ?? today());
+  const [category, setCategory] = useState<Category | null>(initial?.category ?? null);
+  const [note, setNote] = useState(initial?.note ?? "");
+  const [receipt, setReceipt] = useState<string | null>(initial?.receipt ?? null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [aiFilled, setAiFilled] = useState(false);
+  const [busy, setBusy] = useState<"" | "scan" | "save" | "delete">("");
+  const [error, setError] = useState("");
+
+  const picker = useFilePicker(async ([file]) => {
+    setError("");
+    setBusy("scan");
+    try {
+      const blob = await compressImage(file);
+      setPreview(URL.createObjectURL(blob));
+      // Upload the bill photo first so it is kept even if the AI step fails.
+      const ref = await store.uploadPhoto(blob, "receipts");
+      setReceipt(ref);
+      const r = await store.scanBill(blob);
+      if (r.name) setName(r.name);
+      if (r.amount) setAmount(amountInput(r.amount));
+      if (r.date) setDate(r.date);
+      if (r.category) setCategory(r.category);
+      if (r.note) setNote(r.note);
+      setAiFilled(true);
+    } catch (e) {
+      setError(errorText(e) + " Anh chị nhập tay các ô bên dưới nhé.");
+    } finally {
+      setBusy("");
+    }
+  }, { capture: true });
+
+  const amountNum = parseAmount(amount);
+  const canSave = name.trim() && amountNum > 0 && category && date && !busy;
+
+  async function save() {
+    if (!canSave || !category) return;
+    setBusy("save");
+    setError("");
+    try {
+      await store.saveExpense({
+        id: initial?.id ?? uid(),
+        created_at: initial?.created_at,
+        name: name.trim(),
+        amount: amountNum,
+        date,
+        category,
+        note: note.trim(),
+        receipt,
+      });
+      onSaved();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy("");
+    }
+  }
+
+  async function remove() {
+    if (!initial || !confirmDelete()) return;
+    setBusy("delete");
+    try {
+      await store.deleteExpense(initial.id);
+      onSaved();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy("");
+    }
+  }
+
+  return (
+    <Modal title={initial ? "Sửa khoản chi" : "Thêm khoản chi"} onClose={onClose}>
+      {picker.input}
+      {receipt || preview ? (
+        <div className="scanned">
+          {preview ? <img src={preview} alt="Ảnh bill" /> : <Photo store={store} refId={receipt!} alt="Ảnh bill" />}
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
+            {busy === "scan" ? (
+              <span className="msg"><span className="spinner" /> AI đang đọc bill...</span>
+            ) : aiFilled ? (
+              <>
+                <span className="badge">AI đã điền sẵn</span>
+                <span className="msg">Kiểm tra lại các ô bên dưới rồi lưu nhé.</span>
+              </>
+            ) : (
+              <span className="msg">Ảnh bill đã đính kèm.</span>
+            )}
+            <button className="chip-btn" style={{ alignSelf: "flex-start" }} onClick={picker.open} disabled={!!busy}>Chụp lại</button>
+          </div>
+        </div>
+      ) : (
+        <button className="scan" onClick={picker.open} disabled={!!busy}>
+          <span className="scan-icon"><CameraIcon size={24} /></span>
+          <span style={{ fontWeight: 500 }}>Chụp bill để AI tự điền</span>
+          <small>{store.mode === "local" ? "Chế độ dùng thử: chỉ lưu ảnh, AI cần Supabase" : "Không có bill? Nhập tay ngay bên dưới"}</small>
+        </button>
+      )}
+
+      {error && <div className="error">{error}</div>}
+
+      <div className="form">
+        <div className="field">
+          <label htmlFor="ex-name">Tên khoản chi</label>
+          <input id="ex-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Siêu âm, sữa bầu..." />
+        </div>
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="ex-amount">Số tiền (₫)</label>
+            <input
+              id="ex-amount"
+              className="big"
+              inputMode="numeric"
+              value={amount}
+              placeholder="0"
+              onChange={(e) => setAmount(e.target.value)}
+              onBlur={() => setAmount(amountInput(parseAmount(amount)))}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="ex-date">Ngày</label>
+            <input id="ex-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </div>
+        </div>
+        <div className="field">
+          <span className="label">Phân loại {aiFilled && category ? "· AI gợi ý" : ""}</span>
+          <div className="choices">
+            {CATEGORIES.map((c) => (
+              <button key={c.name} className="choice" aria-pressed={category === c.name} onClick={() => setCategory(c.name)}>
+                <span className="dot" style={{ background: c.color }} />
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor="ex-note">Ghi chú</label>
+          <input id="ex-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Không bắt buộc" />
+        </div>
+      </div>
+
+      <div className="footer-btns">
+        {initial && (
+          <button className="btn danger" onClick={remove} disabled={!!busy}>Xóa</button>
+        )}
+        <button className="btn dark" onClick={save} disabled={!canSave}>
+          {busy === "save" ? "Đang lưu..." : "Lưu khoản chi"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function confirmDelete(): boolean {
+  return window.confirm("Xóa mục này? Không khôi phục lại được.");
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Papi Mami",
+  "short_name": "Papi Mami",
+  "start_url": "/papi-mami/",
+  "scope": "/papi-mami/",
+  "display": "standalone",
+  "background_color": "#ECECEF",
+  "theme_color": "#ECECEF",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
