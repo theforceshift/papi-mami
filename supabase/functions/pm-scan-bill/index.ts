@@ -1,9 +1,8 @@
 // Supabase Edge Function: reads a bill photo with Claude and returns the expense fields.
-// Deploy: supabase functions deploy pm-scan-bill
-// Secret: supabase secrets set PM_ANTHROPIC_API_KEY=sk-ant-...
+// Single file with no local imports, so it can be pasted into the Supabase dashboard editor.
+// Deploy: dashboard (Edge Functions → pm-scan-bill → Code) or `supabase functions deploy pm-scan-bill`
+// Secret: PM_ANTHROPIC_API_KEY (Edge Functions → Secrets)
 import Anthropic from "npm:@anthropic-ai/sdk";
-import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
-import { z } from "npm:zod";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CATEGORIES = [
@@ -15,15 +14,21 @@ const CATEGORIES = [
   "Học tiền sản",
   "Sinh nở",
   "Khác",
-] as const;
+];
 
-const BillSchema = z.object({
-  name: z.string().describe("Tên ngắn gọn bằng tiếng Việt cho khoản chi, ví dụ 'Siêu âm 4D', 'Sữa bầu Enfamama'"),
-  amount: z.number().int().describe("Tổng tiền phải trả, đơn vị đồng (VND), số nguyên"),
-  date: z.string().nullable().describe("Ngày trên hóa đơn dạng YYYY-MM-DD, null nếu không thấy"),
-  category: z.enum(CATEGORIES),
-  note: z.string().describe("Ghi chú ngắn: tên cửa hàng/phòng khám, số lượng; chuỗi rỗng nếu không có"),
-});
+// JSON schema for structured output: the API guarantees the reply matches it.
+const BILL_SCHEMA = {
+  type: "object",
+  properties: {
+    name: { type: "string", description: "Tên ngắn gọn bằng tiếng Việt cho khoản chi, ví dụ 'Siêu âm 4D', 'Sữa bầu Enfamama'" },
+    amount: { type: "integer", description: "Tổng tiền phải trả, đơn vị đồng (VND), số nguyên" },
+    date: { type: ["string", "null"], description: "Ngày trên hóa đơn dạng YYYY-MM-DD, null nếu không thấy" },
+    category: { type: "string", enum: CATEGORIES },
+    note: { type: "string", description: "Ghi chú ngắn: tên cửa hàng/phòng khám, số lượng; chuỗi rỗng nếu không có" },
+  },
+  required: ["name", "amount", "date", "category", "note"],
+  additionalProperties: false,
+};
 
 const SYSTEM = `Bạn đọc ảnh hóa đơn/biên lai của một gia đình đang mang thai ở Việt Nam và trích ra một khoản chi.
 - amount là TỔNG tiền cuối cùng phải trả (sau giảm giá, đã gồm VAT), đơn vị VND. Lưu ý "850.000" nghĩa là 850000.
@@ -41,25 +46,41 @@ function json(body: unknown, status = 200) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    return await handle(req);
+  } catch (e) {
+    console.error("pm-scan-bill crashed", e);
+    return json({ error: `Lỗi máy chủ: ${e instanceof Error ? e.message : String(e)}` }, 500);
+  }
+});
 
-  // Only the family may spend API credit: check the caller against allowed_users.
+async function handle(req: Request): Promise<Response> {
+  const apiKey = Deno.env.get("PM_ANTHROPIC_API_KEY");
+  if (!apiKey) return json({ error: "Chưa có secret PM_ANTHROPIC_API_KEY trong Supabase (Edge Functions → Secrets)." }, 500);
+
+  // Only the family may spend API credit: check the caller against pm_allowed_users.
+  const authHeader = req.headers.get("Authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) return json({ error: "Chưa đăng nhập." }, 401);
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    global: { headers: { Authorization: authHeader } },
   });
   const { data: allowed, error: authError } = await sb.rpc("pm_is_family");
-  if (authError || allowed !== true) return json({ error: "Không có quyền dùng AI đọc bill." }, 403);
+  if (authError) {
+    console.error("pm_is_family failed", authError);
+    return json({ error: `Không kiểm tra được tài khoản: ${authError.message}` }, 403);
+  }
+  if (allowed !== true) return json({ error: "Email này chưa có trong pm_allowed_users nên chưa dùng được AI đọc bill." }, 403);
 
   const { image, media_type } = await req.json().catch(() => ({}));
   if (typeof image !== "string" || !image) return json({ error: "Thiếu ảnh bill." }, 400);
   if (image.length > 7_000_000) return json({ error: "Ảnh quá lớn." }, 413);
 
-  // Own secret name so it never clashes with keys other apps in this project use.
-  const client = new Anthropic({ apiKey: Deno.env.get("PM_ANTHROPIC_API_KEY") });
+  const client = new Anthropic({ apiKey });
   try {
-    const response = await client.messages.parse({
+    const response = await client.messages.create({
       model: "claude-opus-5-5",
       max_tokens: 4000,
-      output_config: { effort: "low", format: zodOutputFormat(BillSchema) },
+      output_config: { effort: "low", format: { type: "json_schema", schema: BILL_SCHEMA } },
       system: SYSTEM,
       messages: [
         {
@@ -70,17 +91,19 @@ Deno.serve(async (req) => {
           ],
         },
       ],
-    });
-    if (response.stop_reason === "refusal" || !response.parsed_output) {
-      return json({ error: "AI không đọc được bill này." }, 422);
-    }
-    const bill = response.parsed_output;
+    } as Anthropic.MessageCreateParamsNonStreaming);
+    if (response.stop_reason === "refusal") return json({ error: "AI không đọc được bill này." }, 422);
+    const text = response.content.find((b) => b.type === "text");
+    if (!text || text.type !== "text") return json({ error: "AI không trả về kết quả." }, 502);
+    const bill = JSON.parse(text.text);
     if (!bill.amount && !bill.name) return json({ error: "Ảnh không giống hóa đơn." }, 422);
     return json(bill);
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return json({ error: "Khóa Claude API chưa đúng." }, 500);
+    console.error("Claude API error", e);
+    if (e instanceof Anthropic.AuthenticationError) return json({ error: "Khóa Claude API chưa đúng (PM_ANTHROPIC_API_KEY)." }, 500);
+    if (e instanceof Anthropic.PermissionDeniedError) return json({ error: "Khóa Claude API không có quyền dùng model này." }, 500);
     if (e instanceof Anthropic.RateLimitError) return json({ error: "AI đang bận, thử lại sau ít phút." }, 429);
-    if (e instanceof Anthropic.APIError) return json({ error: `Lỗi AI (${e.status}).` }, 502);
-    return json({ error: "Lỗi không xác định khi đọc bill." }, 500);
+    if (e instanceof Anthropic.APIError) return json({ error: `Lỗi AI (${e.status}): ${e.message}` }, 502);
+    throw e;
   }
-});
+}

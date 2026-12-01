@@ -143,7 +143,18 @@ export function cloudStore(sb: SupabaseClient): Store {
       const { data, error } = await sb.functions.invoke("pm-scan-bill", {
         body: { image: await blobToBase64(blob), media_type: "image/jpeg" },
       });
-      if (error) throw new Error("AI chưa đọc được bill: " + error.message);
+      if (error) {
+        // The function puts the real reason in its JSON body; supabase-js only says "non-2xx".
+        let reason = error.message;
+        const ctx = (error as { context?: unknown }).context;
+        if (ctx instanceof Response) {
+          const body = await ctx.clone().json().catch(() => null);
+          if (body?.error) reason = body.error;
+          else if (body?.message) reason = `${body.message} (${ctx.status})`;
+          else reason = `${reason} (${ctx.status})`;
+        }
+        throw new Error("AI chưa đọc được bill: " + reason);
+      }
       if (data?.error) throw new Error(data.error);
       return data as BillScan;
     },
