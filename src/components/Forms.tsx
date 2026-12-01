@@ -85,7 +85,7 @@ export function SettingsForm({ store, settings, onClose, onSaved, onSignOut }: {
   const [conception, setConception] = useState(settings.conception_date ?? "");
   const due = conception ? dueFromConception(conception) : null;
   const firstTime = !settings.due_date;
-  const [budget, setBudget] = useState(amountInput(settings.monthly_budget));
+
   const [error, setError] = useState("");
   async function save() {
     try {
@@ -93,7 +93,7 @@ export function SettingsForm({ store, settings, onClose, onSaved, onSignOut }: {
         baby_name: babyName.trim() || null,
         conception_date: conception || null,
         due_date: due,
-        monthly_budget: parseAmount(budget),
+        monthly_budget: settings.monthly_budget,
       });
       onSaved();
     } catch (e) {
@@ -113,12 +113,6 @@ export function SettingsForm({ store, settings, onClose, onSaved, onSignOut }: {
           <input id="st-conc" type="date" value={conception} max={today()} onChange={(e) => setConception(e.target.value)} />
           {due && <span className="msg">Dự sinh khoảng ngày {dayMonth(due)}/{due.slice(0, 4)}</span>}
         </div>
-        {!firstTime && (
-        <div className="field">
-          <label htmlFor="st-budget">Ngân sách mỗi tháng (₫)</label>
-          <input id="st-budget" inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value)} onBlur={() => setBudget(amountInput(parseAmount(budget)))} />
-        </div>
-        )}
       </div>
       {store.mode === "local" && (
         <div className="banner">

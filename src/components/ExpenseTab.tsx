@@ -26,9 +26,6 @@ export function ExpenseTab({ expenses, settings, onAdd, onEdit }: Props) {
   const monthTotal = inMonth.reduce((s, e) => s + e.amount, 0);
   const shownTotal = shown.reduce((s, e) => s + e.amount, 0);
   const allTotal = expenses.reduce((s, e) => s + e.amount, 0);
-  const budget = settings.monthly_budget;
-  const left = budget - monthTotal;
-  const usedPct = budget > 0 ? Math.min(100, (monthTotal / budget) * 100) : 0;
 
   const byCat = CATEGORIES.map((c) => ({ ...c, total: inMonth.filter((e) => e.category === c.name).reduce((s, e) => s + e.amount, 0) }))
     .filter((c) => c.total > 0)
@@ -65,11 +62,6 @@ export function ExpenseTab({ expenses, settings, onAdd, onEdit }: Props) {
         <div className="tile">
           <span className="label">{monthLabel(month)}</span>
           <span className="value">{vnd(monthTotal)}</span>
-        </div>
-        <div className="tile">
-          <span className="label">{left >= 0 ? "Ngân sách còn lại" : "Vượt ngân sách"}</span>
-          <span className="value">{vnd(Math.abs(left))}</span>
-          <div className={`bar ${left < 0 ? "over" : ""}`}><span style={{ width: `${usedPct}%` }} /></div>
         </div>
         <div className="tile">
           <span className="label">Tổng từ đầu thai kỳ</span>
