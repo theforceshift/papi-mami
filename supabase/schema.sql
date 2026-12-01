@@ -58,6 +58,8 @@ create table if not exists public.pm_settings (
   due_date date,
   monthly_budget bigint not null default 5000000
 );
+alter table public.pm_settings add column if not exists baby_name text;
+alter table public.pm_settings add column if not exists conception_date date;
 
 alter table public.pm_allowed_users enable row level security;
 alter table public.pm_expenses enable row level security;

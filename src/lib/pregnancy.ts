@@ -12,6 +12,13 @@ export function toISODate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/** Due date = conception + 266 days (38 weeks), i.e. 40 weeks of gestational age. */
+export function dueFromConception(conception: string): string {
+  const d = parseDate(conception);
+  d.setDate(d.getDate() + 266);
+  return toISODate(d);
+}
+
 export function today(): string {
   return toISODate(new Date());
 }

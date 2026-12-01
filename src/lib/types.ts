@@ -75,7 +75,9 @@ export interface Milestone {
 }
 
 export interface Settings {
-  due_date: string | null; // YYYY-MM-DD
+  baby_name: string | null;
+  conception_date: string | null; // YYYY-MM-DD, entered by the parents
+  due_date: string | null; // YYYY-MM-DD, derived: conception + 266 days
   monthly_budget: number;
 }
 

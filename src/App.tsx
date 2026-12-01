@@ -52,7 +52,7 @@ function Main({ store: st, onSignOut }: { store: Store; onSignOut?: () => void }
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [journal, setJournal] = useState<JournalEntry[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
-  const [settings, setSettings] = useState<Settings>({ due_date: null, monthly_budget: 5_000_000 });
+  const [settings, setSettings] = useState<Settings>({ baby_name: null, conception_date: null, due_date: null, monthly_budget: 5_000_000 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -63,6 +63,8 @@ function Main({ store: st, onSignOut }: { store: Store; onSignOut?: () => void }
       setJournal(j);
       setMilestones(m);
       setSettings(s);
+      // First visit: ask for the baby's name and conception date straight away.
+      if (!s.due_date) setSheet((cur) => cur ?? { kind: "settings" });
       setError("");
     } catch (err) {
       setError("Không tải được dữ liệu: " + errorText(err));

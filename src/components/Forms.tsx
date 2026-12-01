@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Store } from "../lib/store";
 import type { Milestone, Settings } from "../lib/types";
-import { amountInput, parseAmount, uid } from "../lib/format";
-import { today } from "../lib/pregnancy";
+import { amountInput, dayMonth, parseAmount, uid } from "../lib/format";
+import { dueFromConception, today } from "../lib/pregnancy";
 import { compressImage } from "../lib/image";
 import { CameraIcon, Modal, Photo, errorText, useFilePicker } from "./common";
 import { confirmDelete } from "./ExpenseForm";
@@ -81,29 +81,44 @@ export function MilestoneForm({ store, initial, onClose, onSaved }: { store: Sto
 }
 
 export function SettingsForm({ store, settings, onClose, onSaved, onSignOut }: { store: Store; settings: Settings; onClose: () => void; onSaved: () => void; onSignOut?: () => void }) {
-  const [due, setDue] = useState(settings.due_date ?? "");
+  const [babyName, setBabyName] = useState(settings.baby_name ?? "");
+  const [conception, setConception] = useState(settings.conception_date ?? "");
+  const due = conception ? dueFromConception(conception) : null;
+  const firstTime = !settings.due_date;
   const [budget, setBudget] = useState(amountInput(settings.monthly_budget));
   const [error, setError] = useState("");
   async function save() {
     try {
-      await store.saveSettings({ due_date: due || null, monthly_budget: parseAmount(budget) });
+      await store.saveSettings({
+        baby_name: babyName.trim() || null,
+        conception_date: conception || null,
+        due_date: due,
+        monthly_budget: parseAmount(budget),
+      });
       onSaved();
     } catch (e) {
       setError(errorText(e));
     }
   }
   return (
-    <Modal title="Cài đặt" onClose={onClose}>
+    <Modal title={firstTime ? "Chào Papi Mami, bắt đầu nhé" : "Cài đặt"} onClose={onClose}>
       {error && <div className="error">{error}</div>}
       <div className="form">
         <div className="field">
-          <label htmlFor="st-due">Ngày dự sinh</label>
-          <input id="st-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+          <label htmlFor="st-name">Tên bé (tên ở nhà cũng được)</label>
+          <input id="st-name" value={babyName} onChange={(e) => setBabyName(e.target.value)} placeholder="VD: Bơ, Sữa, Mít..." />
         </div>
+        <div className="field">
+          <label htmlFor="st-conc">Ngày thụ thai</label>
+          <input id="st-conc" type="date" value={conception} max={today()} onChange={(e) => setConception(e.target.value)} />
+          {due && <span className="msg">Dự sinh khoảng ngày {dayMonth(due)}/{due.slice(0, 4)}</span>}
+        </div>
+        {!firstTime && (
         <div className="field">
           <label htmlFor="st-budget">Ngân sách mỗi tháng (₫)</label>
           <input id="st-budget" inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value)} onBlur={() => setBudget(amountInput(parseAmount(budget)))} />
         </div>
+        )}
       </div>
       {store.mode === "local" && (
         <div className="banner">
@@ -112,7 +127,7 @@ export function SettingsForm({ store, settings, onClose, onSaved, onSignOut }: {
       )}
       <div className="footer-btns">
         {onSignOut && <button className="btn" onClick={onSignOut}>Đăng xuất</button>}
-        <button className="btn dark" onClick={save}>Lưu</button>
+        <button className="btn dark" onClick={save} disabled={!conception}>{firstTime ? "Bắt đầu" : "Lưu"}</button>
       </div>
     </Modal>
   );

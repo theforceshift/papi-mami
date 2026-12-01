@@ -26,7 +26,7 @@ export interface Store {
   scanBill(blob: Blob): Promise<BillScan>;
 }
 
-const DEFAULT_SETTINGS: Settings = { due_date: null, monthly_budget: 5_000_000 };
+const DEFAULT_SETTINGS: Settings = { baby_name: null, conception_date: null, due_date: null, monthly_budget: 5_000_000 };
 
 const byDateDesc = <T extends { date: string; created_at?: string }>(a: T, b: T) =>
   b.date.localeCompare(a.date) || (b.created_at ?? "").localeCompare(a.created_at ?? "");
@@ -122,7 +122,7 @@ export function cloudStore(sb: SupabaseClient): Store {
     saveMilestone: async (m) => void check(await sb.from("pm_milestones").upsert(m)),
     deleteMilestone: async (id) => void check(await sb.from("pm_milestones").delete().eq("id", id)),
     getSettings: async () => {
-      const row = check(await sb.from("pm_settings").select("due_date, monthly_budget").eq("id", 1).maybeSingle());
+      const row = check(await sb.from("pm_settings").select("*").eq("id", 1).maybeSingle());
       return { ...DEFAULT_SETTINGS, ...(row ?? {}) } as Settings;
     },
     saveSettings: async (s) => void check(await sb.from("pm_settings").upsert({ id: 1, ...s })),

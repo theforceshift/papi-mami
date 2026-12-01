@@ -22,9 +22,9 @@ export function Journey({ store, settings, milestones, onAddMilestone, onOpenMil
         <div className="journey-head">
           <div>
             <div className="journey-title">Chào Papi Mami</div>
-            <div className="journey-sub">Nhập ngày dự sinh để app tự tính tuần thai và vẽ timeline 40 tuần.</div>
+            <div className="journey-sub">Nhập tên bé và ngày thụ thai để app tự tính tuần thai và vẽ timeline 40 tuần.</div>
           </div>
-          <button className="btn lime" onClick={onOpenSettings}>Nhập ngày dự sinh</button>
+          <button className="btn lime" onClick={onOpenSettings}>Bắt đầu</button>
         </div>
       </div>
     );
@@ -45,7 +45,7 @@ export function Journey({ store, settings, milestones, onAddMilestone, onOpenMil
           <div className="journey-title">
             Tuần {p.week}
             {p.extraDays ? ` + ${p.extraDays} ngày` : ""}
-            {size ? ` · bé bằng ${size.fruit}` : ""}
+            {size ? ` · ${settings.baby_name ? `bé ${settings.baby_name}` : "bé"} to bằng ${size.fruit}` : ""}
           </div>
         </div>
         <div className="journey-stats">
