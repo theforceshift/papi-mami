@@ -30,12 +30,8 @@ App dùng chung project Supabase **Virtual Gallery**. Mọi thứ của Papi Mam
 
 Đăng nhập bằng link qua email chạy được ngay. Nếu Virtual Gallery đã bật Google ở **Authentication → Providers**, nút "Đăng nhập bằng Google" cũng chạy luôn.
 
-### 3. Gắn Supabase vào GitHub Pages
-1. Trong Supabase: **Project Settings → API**, copy **Project URL** và khóa **anon public** (khóa này được phép để công khai; dữ liệu vẫn được khóa bởi quyền ở bước 1).
-2. Trong GitHub repo: **Settings → Secrets and variables → Actions → tab Variables → New repository variable**, tạo 2 biến:
-   - `VITE_SUPABASE_URL` = Project URL
-   - `VITE_SUPABASE_ANON_KEY` = khóa anon
-3. Vào tab **Actions → Deploy to GitHub Pages → Run workflow**. Khoảng 1 phút sau web có màn đăng nhập.
+### 3. Gắn Supabase vào web
+Đã làm sẵn: Project URL và khóa publishable (anon) nằm trong `src/lib/store.ts`. Hai giá trị này vốn được gửi tới trình duyệt của mọi người dùng nên để công khai là bình thường; dữ liệu được bảo vệ bởi quyền ở bước 1. Muốn trỏ sang project khác thì đặt `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (trong `.env.local`, hoặc Actions Variables trên GitHub).
 
 ### 4. Bật AI đọc bill (không bắt buộc)
 1. Tạo API key ở https://console.anthropic.com (nạp ít tiền, trả theo lượt dùng).

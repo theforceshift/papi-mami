@@ -91,8 +91,13 @@ export function localStore(): Store {
 
 /* ---------------- cloud (Supabase) ---------------- */
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// The project URL and publishable (anon) key are public by design: every visitor's browser
+// receives them. Access is protected by the RLS policies in supabase/schema.sql, not by hiding these.
+// VITE_SUPABASE_* env vars override them (e.g. .env.local for a different project).
+const DEFAULT_URL = "https://syjwxudaqpmozxbecnto.supabase.co";
+const DEFAULT_KEY = "sb_publishable_Jtqpd9orDM8LQTht10afsw_m0WrHTJm";
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || DEFAULT_URL;
+const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_KEY;
 
 export const supabase: SupabaseClient | null = url && anonKey ? createClient(url, anonKey) : null;
 
