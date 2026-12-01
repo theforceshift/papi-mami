@@ -1,25 +1,27 @@
 -- Papi Mami: run this once in Supabase → SQL Editor.
+-- Everything is prefixed pm_ / pm- so it can live inside an existing project
+-- (e.g. Virtual Gallery) without touching that app's tables, policies or buckets.
 -- Only the e-mails listed in allowed_users can read or write anything.
 
-create table if not exists public.allowed_users (
+create table if not exists public.pm_allowed_users (
   email text primary key
 );
 
 -- 👉 Replace with your two e-mails, then run.
-insert into public.allowed_users (email) values
+insert into public.pm_allowed_users (email) values
   ('papi@example.com'),
   ('mami@example.com')
 on conflict do nothing;
 
-create or replace function public.is_family() returns boolean
+create or replace function public.pm_is_family() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
-    select 1 from public.allowed_users
+    select 1 from public.pm_allowed_users
     where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
   );
 $$;
 
-create table if not exists public.expenses (
+create table if not exists public.pm_expenses (
   id uuid primary key,
   date date not null,
   name text not null,
@@ -31,7 +33,7 @@ create table if not exists public.expenses (
   created_by uuid default auth.uid()
 );
 
-create table if not exists public.journal_entries (
+create table if not exists public.pm_journal_entries (
   id uuid primary key,
   date date not null,
   mood text not null,
@@ -42,43 +44,43 @@ create table if not exists public.journal_entries (
   created_by uuid default auth.uid()
 );
 
-create table if not exists public.milestones (
+create table if not exists public.pm_milestones (
   id uuid primary key,
   date date not null,
   title text not null,
   photo text,
-  journal_id uuid references public.journal_entries(id) on delete set null,
+  journal_id uuid references public.pm_journal_entries(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.settings (
+create table if not exists public.pm_settings (
   id int primary key default 1 check (id = 1),
   due_date date,
   monthly_budget bigint not null default 5000000
 );
 
-alter table public.allowed_users enable row level security;
-alter table public.expenses enable row level security;
-alter table public.journal_entries enable row level security;
-alter table public.milestones enable row level security;
-alter table public.settings enable row level security;
+alter table public.pm_allowed_users enable row level security;
+alter table public.pm_expenses enable row level security;
+alter table public.pm_journal_entries enable row level security;
+alter table public.pm_milestones enable row level security;
+alter table public.pm_settings enable row level security;
 
-drop policy if exists family_all on public.expenses;
-create policy family_all on public.expenses for all using (public.is_family()) with check (public.is_family());
-drop policy if exists family_all on public.journal_entries;
-create policy family_all on public.journal_entries for all using (public.is_family()) with check (public.is_family());
-drop policy if exists family_all on public.milestones;
-create policy family_all on public.milestones for all using (public.is_family()) with check (public.is_family());
-drop policy if exists family_all on public.settings;
-create policy family_all on public.settings for all using (public.is_family()) with check (public.is_family());
+drop policy if exists pm_family_all on public.pm_expenses;
+create policy pm_family_all on public.pm_expenses for all using (public.pm_is_family()) with check (public.pm_is_family());
+drop policy if exists pm_family_all on public.pm_journal_entries;
+create policy pm_family_all on public.pm_journal_entries for all using (public.pm_is_family()) with check (public.pm_is_family());
+drop policy if exists pm_family_all on public.pm_milestones;
+create policy pm_family_all on public.pm_milestones for all using (public.pm_is_family()) with check (public.pm_is_family());
+drop policy if exists pm_family_all on public.pm_settings;
+create policy pm_family_all on public.pm_settings for all using (public.pm_is_family()) with check (public.pm_is_family());
 -- allowed_users has no policy on purpose: nobody can read or change it from the app.
 
 -- Private bucket for bills, journal photos and milestone photos.
 insert into storage.buckets (id, name, public)
-values ('photos', 'photos', false)
+values ('pm-photos', 'pm-photos', false)
 on conflict (id) do nothing;
 
-drop policy if exists family_photos on storage.objects;
-create policy family_photos on storage.objects for all
-  using (bucket_id = 'photos' and public.is_family())
-  with check (bucket_id = 'photos' and public.is_family());
+drop policy if exists pm_family_photos on storage.objects;
+create policy pm_family_photos on storage.objects for all
+  using (bucket_id = 'pm-photos' and public.pm_is_family())
+  with check (bucket_id = 'pm-photos' and public.pm_is_family());

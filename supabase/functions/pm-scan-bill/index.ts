@@ -1,6 +1,6 @@
 // Supabase Edge Function: reads a bill photo with Claude and returns the expense fields.
-// Deploy: supabase functions deploy scan-bill
-// Secret: supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+// Deploy: supabase functions deploy pm-scan-bill
+// Secret: supabase secrets set PM_ANTHROPIC_API_KEY=sk-ant-...
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
@@ -46,14 +46,15 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
   });
-  const { data: allowed, error: authError } = await sb.rpc("is_family");
+  const { data: allowed, error: authError } = await sb.rpc("pm_is_family");
   if (authError || allowed !== true) return json({ error: "Không có quyền dùng AI đọc bill." }, 403);
 
   const { image, media_type } = await req.json().catch(() => ({}));
   if (typeof image !== "string" || !image) return json({ error: "Thiếu ảnh bill." }, 400);
   if (image.length > 7_000_000) return json({ error: "Ảnh quá lớn." }, 413);
 
-  const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the function's secrets
+  // Own secret name so it never clashes with keys other apps in this project use.
+  const client = new Anthropic({ apiKey: Deno.env.get("PM_ANTHROPIC_API_KEY") });
   try {
     const response = await client.messages.parse({
       model: "claude-opus-5-5",

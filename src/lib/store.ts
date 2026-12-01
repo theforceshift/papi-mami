@@ -106,36 +106,36 @@ export function cloudStore(sb: SupabaseClient): Store {
   return {
     mode: "cloud",
     listExpenses: async () =>
-      check(await sb.from("expenses").select("*").order("date", { ascending: false }).order("created_at", { ascending: false })) as Expense[],
-    saveExpense: async (e) => void check(await sb.from("expenses").upsert(e)),
-    deleteExpense: async (id) => void check(await sb.from("expenses").delete().eq("id", id)),
+      check(await sb.from("pm_expenses").select("*").order("date", { ascending: false }).order("created_at", { ascending: false })) as Expense[],
+    saveExpense: async (e) => void check(await sb.from("pm_expenses").upsert(e)),
+    deleteExpense: async (id) => void check(await sb.from("pm_expenses").delete().eq("id", id)),
     listJournal: async () =>
-      check(await sb.from("journal_entries").select("*").order("date", { ascending: false }).order("created_at", { ascending: false })) as JournalEntry[],
-    saveJournal: async (j) => void check(await sb.from("journal_entries").upsert(j)),
-    deleteJournal: async (id) => void check(await sb.from("journal_entries").delete().eq("id", id)),
-    listMilestones: async () => check(await sb.from("milestones").select("*").order("date")) as Milestone[],
-    saveMilestone: async (m) => void check(await sb.from("milestones").upsert(m)),
-    deleteMilestone: async (id) => void check(await sb.from("milestones").delete().eq("id", id)),
+      check(await sb.from("pm_journal_entries").select("*").order("date", { ascending: false }).order("created_at", { ascending: false })) as JournalEntry[],
+    saveJournal: async (j) => void check(await sb.from("pm_journal_entries").upsert(j)),
+    deleteJournal: async (id) => void check(await sb.from("pm_journal_entries").delete().eq("id", id)),
+    listMilestones: async () => check(await sb.from("pm_milestones").select("*").order("date")) as Milestone[],
+    saveMilestone: async (m) => void check(await sb.from("pm_milestones").upsert(m)),
+    deleteMilestone: async (id) => void check(await sb.from("pm_milestones").delete().eq("id", id)),
     getSettings: async () => {
-      const row = check(await sb.from("settings").select("due_date, monthly_budget").eq("id", 1).maybeSingle());
+      const row = check(await sb.from("pm_settings").select("due_date, monthly_budget").eq("id", 1).maybeSingle());
       return { ...DEFAULT_SETTINGS, ...(row ?? {}) } as Settings;
     },
-    saveSettings: async (s) => void check(await sb.from("settings").upsert({ id: 1, ...s })),
+    saveSettings: async (s) => void check(await sb.from("pm_settings").upsert({ id: 1, ...s })),
     uploadPhoto: async (blob, folder) => {
       const path = `${folder}/${uid()}.jpg`;
-      check(await sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg" }));
+      check(await sb.storage.from("pm-photos").upload(path, blob, { contentType: "image/jpeg" }));
       return path;
     },
     photoUrl: async (ref) => {
       const hit = signed.get(ref);
       if (hit && hit.exp > Date.now()) return hit.url;
-      const data = check(await sb.storage.from("photos").createSignedUrl(ref, 3600));
+      const data = check(await sb.storage.from("pm-photos").createSignedUrl(ref, 3600));
       if (!data) throw new Error("Không mở được ảnh");
       signed.set(ref, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 });
       return data.signedUrl;
     },
     scanBill: async (blob) => {
-      const { data, error } = await sb.functions.invoke("scan-bill", {
+      const { data, error } = await sb.functions.invoke("pm-scan-bill", {
         body: { image: await blobToBase64(blob), media_type: "image/jpeg" },
       });
       if (error) throw new Error("AI chưa đọc được bill: " + error.message);
