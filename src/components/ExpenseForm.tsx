@@ -29,7 +29,7 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
     setError("");
     setBusy("scan");
     try {
-      const blob = await compressImage(file);
+      const blob = await compressImage(file, "bill");
       setPreview(URL.createObjectURL(blob));
       // Upload the bill photo first so it is kept even if the AI step fails.
       const ref = await store.uploadPhoto(blob, "receipts");
