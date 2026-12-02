@@ -7,10 +7,10 @@ create table if not exists public.pm_allowed_users (
   email text primary key
 );
 
--- 👉 Replace with your two e-mails, then run.
+-- The app logs in with one shared family account (numpad password only).
+-- Create that user in Authentication → Users → Add user (email below, Auto Confirm on).
 insert into public.pm_allowed_users (email) values
-  ('papi@example.com'),
-  ('mami@example.com')
+  ('family@papi-mami.app')
 on conflict do nothing;
 
 create or replace function public.pm_is_family() returns boolean

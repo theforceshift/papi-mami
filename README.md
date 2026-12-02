@@ -9,7 +9,7 @@ Link: https://theforceshift.github.io/papi-mami/
 | | Dùng thử (mặc định) | Đầy đủ (bật Supabase) |
 |---|---|---|
 | Lưu dữ liệu | Chỉ trong trình duyệt đang dùng | Trên Supabase, 2 điện thoại thấy chung |
-| Đăng nhập | Không cần | Google hoặc link qua email, chỉ 2 email được phép |
+| Đăng nhập | Không cần | Bàn phím số, nhập mật khẩu chung một lần mỗi máy |
 | Ảnh | Lưu trong trình duyệt (dễ đầy) | Supabase Storage, bucket riêng tư |
 | AI đọc bill | Không có | Có (Claude) |
 
@@ -17,18 +17,20 @@ Repo này để public cũng được vì **chỉ chứa code**. Dữ liệu và
 
 ## Bật chế độ đầy đủ (khoảng 15 phút)
 
-App dùng chung project Supabase **Virtual Gallery**. Mọi thứ của Papi Mami đều có tiền tố `pm_` / `pm-` (bảng `pm_expenses`, bucket `pm-photos`, hàm `pm-scan-bill`...), nên không đụng tới bảng, quyền hay ảnh của Virtual Gallery. Người dùng của Virtual Gallery cũng không đọc được gì của Papi Mami: chỉ 2 email trong `pm_allowed_users` mới vào được.
+App dùng chung project Supabase **Virtual Gallery**. Mọi thứ của Papi Mami đều có tiền tố `pm_` / `pm-` (bảng `pm_expenses`, bucket `pm-photos`, hàm `pm-scan-bill`...), nên không đụng tới bảng, quyền hay ảnh của Virtual Gallery. Người dùng của Virtual Gallery cũng không đọc được gì của Papi Mami: chỉ tài khoản gia đình trong `pm_allowed_users` mới vào được.
 
 ### 1. Tạo bảng
 1. Mở project Virtual Gallery trên https://supabase.com → **SQL Editor** → **New query**.
-2. Dán toàn bộ file [`supabase/schema.sql`](supabase/schema.sql), **sửa 2 email** ở đầu file thành email của Papi và Mami, rồi bấm **Run**.
+2. Dán toàn bộ file [`supabase/schema.sql`](supabase/schema.sql) rồi bấm **Run**.
 
-### 2. Cho phép đăng nhập từ web Papi Mami
-**Authentication → URL Configuration**:
-- ⚠️ **Không sửa Site URL** (đó là của Virtual Gallery).
-- Ở **Redirect URLs**, bấm **Add URL** và thêm: `https://theforceshift.github.io/papi-mami/`
+### 2. Tạo tài khoản gia đình
+App chỉ hỏi mật khẩu bằng bàn phím số; phía sau là một tài khoản Supabase dùng chung.
+**Authentication → Users → Add user → Create new user**:
+- Email: `family@papi-mami.app`
+- Password: mật khẩu số 6 chữ số
+- Bật **Auto Confirm User**
 
-Đăng nhập bằng link qua email chạy được ngay. Nếu Virtual Gallery đã bật Google ở **Authentication → Providers**, nút "Đăng nhập bằng Google" cũng chạy luôn.
+Mật khẩu không nằm trong code của app: Supabase kiểm tra nó trên máy chủ. Đổi mật khẩu cũng ở trang Users này.
 
 ### 3. Gắn Supabase vào web
 Đã làm sẵn: Project URL và khóa publishable (anon) nằm trong `src/lib/store.ts`. Hai giá trị này vốn được gửi tới trình duyệt của mọi người dùng nên để công khai là bình thường; dữ liệu được bảo vệ bởi quyền ở bước 1. Muốn trỏ sang project khác thì đặt `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (trong `.env.local`, hoặc Actions Variables trên GitHub).
@@ -42,7 +44,7 @@ App dùng chung project Supabase **Virtual Gallery**. Mọi thứ của Papi Mam
    npx supabase link --project-ref <mã project, phần đầu trong Project URL>
    npx supabase functions deploy pm-scan-bill
    ```
-   Hàm `pm-scan-bill` kiểm tra người gọi có nằm trong 2 email được phép không, nên người lạ không dùng được khóa API.
+   Hàm `pm-scan-bill` kiểm tra người gọi có phải tài khoản gia đình không, nên người lạ không dùng được khóa API.
 
 ## Chạy trên máy (cho dev)
 ```bash
