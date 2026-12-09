@@ -130,8 +130,9 @@ table.sheet { width: 100%; border-collapse: collapse; font-size: 14px; }
 .choice { min-height: 36px; padding: 0 12px; border-radius: 18px; border: none; background: var(--soft); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
 .choice[aria-pressed="true"] { background: var(--lime); font-weight: 500; }
 .choice.pinkish[aria-pressed="true"] { background: #ffd9e3; }
-.scan { min-height: 140px; width: 100%; border-radius: 22px; border: 1.5px dashed #bdbdc3; background: rgba(255,255,255,.7); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; }
+.scan { min-height: 0; width: 100%; border-radius: 22px; border: 1.5px dashed #bdbdc3; background: rgba(255,255,255,.7); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; }
 .scan-icon { width: 50px; height: 50px; border-radius: 50%; background: var(--lime); display: flex; align-items: center; justify-content: center; }
+.scan .opt { font-weight: 400; color: var(--muted); font-size: 12px; }
 .scan small { color: var(--muted); font-size: 12px; }
 .scanned { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 20px; padding: 10px; }
 .scanned img { width: 72px; height: 88px; object-fit: cover; border-radius: 12px; background: #3a3a3f; flex-shrink: 0; }

@@ -51,20 +51,26 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
   const library = useFilePicker(handleBill);
 
   const amountNum = parseAmount(amount);
-  const canSave = name.trim() && amountNum > 0 && category && date && !busy;
+  // Only the amount is required. Photo, name and category are optional:
+  // a missing category falls back to "Khác", a missing name to the category.
+  const finalCategory: Category = category ?? "Khác";
 
   async function save() {
-    if (!canSave || !category) return;
+    if (busy) return;
+    if (amountNum <= 0) {
+      setError("Nhập số tiền trước khi lưu nhé.");
+      return;
+    }
     setBusy("save");
     setError("");
     try {
       await store.saveExpense({
         id: initial?.id ?? uid(),
         created_at: initial?.created_at,
-        name: name.trim(),
+        name: name.trim() || finalCategory,
         amount: amountNum,
-        date,
-        category,
+        date: date || today(),
+        category: finalCategory,
         note: note.trim(),
         receipt,
       });
@@ -108,12 +114,19 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               <button className="chip-btn" onClick={camera.open} disabled={!!busy}>Chụp lại</button>
               <button className="chip-btn" onClick={library.open} disabled={!!busy}>Chọn ảnh khác</button>
+              <button
+                className="chip-btn"
+                onClick={() => { setReceipt(null); setPreview(null); setAiFilled(false); }}
+                disabled={!!busy}
+              >
+                Bỏ ảnh
+              </button>
             </div>
           </div>
         </div>
       ) : (
         <div className="scan">
-          <span style={{ fontWeight: 500 }}>Có bill? Để AI tự điền</span>
+          <span style={{ fontWeight: 500 }}>Có bill? Để AI tự điền <span className="opt">(không bắt buộc)</span></span>
           <div className="scan-actions">
             <button className="btn lime" onClick={camera.open} disabled={!!busy}>
               <CameraIcon size={18} /> Chụp bill
@@ -122,7 +135,7 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
               <ImageIcon size={18} /> Chọn từ thư viện
             </button>
           </div>
-          <small>{store.mode === "local" ? "Chế độ dùng thử: chỉ lưu ảnh, AI cần Supabase" : "Không có bill? Nhập tay ngay bên dưới"}</small>
+          <small>{store.mode === "local" ? "Chế độ dùng thử: chỉ lưu ảnh, AI cần Supabase" : "Không có ảnh? Cứ nhập tay bên dưới rồi lưu"}</small>
         </div>
       )}
 
@@ -131,7 +144,7 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
       <div className="form">
         <div className="field">
           <label htmlFor="ex-name">Tên khoản chi</label>
-          <input id="ex-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Siêu âm, sữa bầu..." />
+          <input id="ex-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Siêu âm, sữa bầu... (không bắt buộc)" />
         </div>
         <div className="field-row">
           <div className="field">
@@ -152,10 +165,10 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
           </div>
         </div>
         <div className="field">
-          <span className="label">Phân loại {aiFilled && category ? "· AI gợi ý" : ""}</span>
+          <span className="label">Phân loại {aiFilled && category ? "· AI gợi ý" : category ? "" : "· mặc định Khác"}</span>
           <div className="choices">
             {CATEGORIES.map((c) => (
-              <button key={c.name} className="choice" aria-pressed={category === c.name} onClick={() => setCategory(c.name)}>
+              <button key={c.name} className="choice" aria-pressed={category === c.name} onClick={() => setCategory(category === c.name ? null : c.name)}>
                 <span className="dot" style={{ background: c.color }} />
                 {c.name}
               </button>
@@ -172,7 +185,7 @@ export function ExpenseForm({ store, initial, onClose, onSaved }: Props) {
         {initial && (
           <button className="btn danger" onClick={remove} disabled={!!busy}>Xóa</button>
         )}
-        <button className="btn dark" onClick={save} disabled={!canSave}>
+        <button className="btn dark" onClick={save} disabled={!!busy}>
           {busy === "save" ? "Đang lưu..." : "Lưu khoản chi"}
         </button>
       </div>
