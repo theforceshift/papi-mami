@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient, type Session } from "@supabase/supabase-js";
-import type { BillScan, Expense, JournalEntry, Milestone, Settings } from "./types";
+import type { BillScan, Expense, JournalEntry, Measurement, Milestone, Settings } from "./types";
 import { blobToBase64, blobToDataURL } from "./image";
 import { uid } from "./format";
 
@@ -19,6 +19,9 @@ export interface Store {
   listMilestones(): Promise<Milestone[]>;
   saveMilestone(m: Milestone): Promise<void>;
   deleteMilestone(id: string): Promise<void>;
+  listMeasurements(): Promise<Measurement[]>;
+  saveMeasurement(m: Measurement): Promise<void>;
+  deleteMeasurement(id: string): Promise<void>;
   getSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
   uploadPhoto(blob: Blob, folder: string): Promise<string>;
@@ -64,6 +67,7 @@ export function localStore(): Store {
   const ex = localTable<Expense>("pm_expenses");
   const jo = localTable<JournalEntry>("pm_journal");
   const mi = localTable<Milestone>("pm_milestones");
+  const me = localTable<Measurement>("pm_measurements");
   return {
     mode: "local",
     listExpenses: async () => ex.list().sort(byDateDesc),
@@ -75,6 +79,9 @@ export function localStore(): Store {
     listMilestones: async () => mi.list().sort((a, b) => a.date.localeCompare(b.date)),
     saveMilestone: async (m) => mi.save(m),
     deleteMilestone: async (id) => mi.remove(id),
+    listMeasurements: async () => me.list().sort(byDateDesc),
+    saveMeasurement: async (m) => me.save({ ...m, created_at: m.created_at ?? new Date().toISOString() }),
+    deleteMeasurement: async (id) => me.remove(id),
     getSettings: async () => ({ ...DEFAULT_SETTINGS, ...readLS<Partial<Settings>>("pm_settings", {}) }),
     saveSettings: async (s) => writeLS("pm_settings", s),
     uploadPhoto: async (blob) => {
@@ -121,6 +128,10 @@ export function cloudStore(sb: SupabaseClient): Store {
     listMilestones: async () => check(await sb.from("pm_milestones").select("*").order("date")) as Milestone[],
     saveMilestone: async (m) => void check(await sb.from("pm_milestones").upsert(m)),
     deleteMilestone: async (id) => void check(await sb.from("pm_milestones").delete().eq("id", id)),
+    listMeasurements: async () =>
+      check(await sb.from("pm_measurements").select("*").order("date", { ascending: false })) as Measurement[],
+    saveMeasurement: async (m) => void check(await sb.from("pm_measurements").upsert(m)),
+    deleteMeasurement: async (id) => void check(await sb.from("pm_measurements").delete().eq("id", id)),
     getSettings: async () => {
       const row = check(await sb.from("pm_settings").select("*").eq("id", 1).maybeSingle());
       return { ...DEFAULT_SETTINGS, ...(row ?? {}) } as Settings;

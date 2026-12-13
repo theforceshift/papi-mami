@@ -1,7 +1,7 @@
-import type { Milestone, Settings } from "../lib/types";
+import type { Measurement, Milestone, Settings } from "../lib/types";
 import type { Store } from "../lib/store";
 import { babySize, parseDate, progress } from "../lib/pregnancy";
-import { dayMonth } from "../lib/format";
+import { dayMonth, lengthLabel, weightLabel } from "../lib/format";
 import { ImageIcon, Photo } from "./common";
 import { BabyIllustration, FruitIcon, WeekRing } from "./Illustrations";
 
@@ -12,11 +12,13 @@ interface Props {
   onAddMilestone: () => void;
   onOpenMilestone: (m: Milestone) => void;
   onOpenSettings: () => void;
+  measurements: Measurement[];
+  onOpenMeasurements: () => void;
 }
 
 const DAY = 86400000;
 
-export function Journey({ store, settings, milestones, onAddMilestone, onOpenMilestone, onOpenSettings }: Props) {
+export function Journey({ store, settings, milestones, onAddMilestone, onOpenMilestone, onOpenSettings, measurements, onOpenMeasurements }: Props) {
   if (!settings.due_date) {
     return (
       <div className="journey">
@@ -36,6 +38,8 @@ export function Journey({ store, settings, milestones, onAddMilestone, onOpenMil
   const pos = (date: string) => Math.min(100, Math.max(0, ((parseDate(date).getTime() - lmp) / (280 * DAY)) * 100));
   const latest = [...milestones].sort((a, b) => b.date.localeCompare(a.date))[0];
 
+  const real = measurements[0]; // newest first
+  const realWeek = real ? progress(settings.due_date, real.date).week : null;
   const name = settings.baby_name ? `bé ${settings.baby_name}` : "bé";
 
   return (
@@ -53,19 +57,34 @@ export function Journey({ store, settings, milestones, onAddMilestone, onOpenMil
         <WeekRing week={p.week} extraDays={p.extraDays} fraction={p.days / 280} />
         <BabyIllustration trimester={p.trimester as 1 | 2 | 3} />
       </div>
-      {size && (
-        <div className="fruit">
-          <FruitIcon />
-          <div className="fruit-name">
-            <span>Bé to bằng</span>
-            <strong>{size.fruit}</strong>
+      <div className="fruit">
+        {size && (
+          <div className="fruit-row">
+            <FruitIcon week={p.week} />
+            <div className="fruit-name">
+              <span>Bé to bằng</span>
+              <strong>{size.fruit}</strong>
+            </div>
+            <div className="fruit-stats">
+              <div><b>{size.length.replace("~", "")}</b><span>dài</span></div>
+              <div><b>{size.weight.replace("~", "")}</b><span>nặng</span></div>
+            </div>
           </div>
-          <div className="fruit-stats">
-            <div><b>{size.length.replace("~", "")}</b><span>dài</span></div>
-            <div><b>{size.weight.replace("~", "")}</b><span>nặng</span></div>
-          </div>
-        </div>
-      )}
+        )}
+        <button className="real-row" onClick={onOpenMeasurements}>
+          {real ? (
+            <>
+              <span className="real-label">Số đo thật · khám {dayMonth(real.date)}{realWeek != null ? ` (tuần ${realWeek})` : ""}</span>
+              <span className="real-vals">
+                {real.length_cm != null && <span>{lengthLabel(real.length_cm)}</span>}
+                {real.weight_g != null && <span>{weightLabel(real.weight_g)}</span>}
+              </span>
+            </>
+          ) : (
+            <span className="real-label">+ Nhập số đo thật khi đi khám</span>
+          )}
+        </button>
+      </div>
       <div className="hero-dates">
         <span>{`Dự sinh ${dayMonth(settings.due_date)}/${settings.due_date.slice(0, 4)}`}</span>
         <span>{p.daysLeft > 0 ? `Còn ${p.daysLeft} ngày` : "Đã tới ngày dự sinh"}</span>
