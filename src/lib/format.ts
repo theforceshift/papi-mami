@@ -47,3 +47,23 @@ export function monthLabel(key: string): string {
 export function uid(): string {
   return crypto.randomUUID();
 }
+
+/** Baby length: mm under 1 cm, otherwise cm with a Vietnamese decimal comma. */
+export function lengthLabel(cm: number): string {
+  if (cm < 1) return `${Math.round(cm * 10 * 10) / 10} mm`.replace(".", ",");
+  return `${Math.round(cm * 10) / 10} cm`.replace(".", ",");
+}
+
+/** Baby weight: grams under 1 kg, otherwise kg. */
+export function weightLabel(g: number): string {
+  if (g < 1000) return `${Math.round(g * 10) / 10} g`.replace(".", ",");
+  return `${Math.round(g / 10) / 100} kg`.replace(".", ",");
+}
+
+/** Parse "6,5" or "6.5" → 6.5; empty or invalid → null. */
+export function parseDecimal(s: string): number | null {
+  const t = s.trim().replace(",", ".");
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}

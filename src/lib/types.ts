@@ -74,6 +74,16 @@ export interface Milestone {
   journal_id?: string | null;
 }
 
+/** Real measurements from a check-up / ultrasound. Either value may be missing. */
+export interface Measurement {
+  id: string;
+  date: string;
+  length_cm: number | null;
+  weight_g: number | null;
+  note: string;
+  created_at?: string;
+}
+
 export interface Settings {
   baby_name: string | null;
   conception_date: string | null; // YYYY-MM-DD, entered by the parents

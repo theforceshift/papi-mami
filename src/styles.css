@@ -60,7 +60,19 @@ a { color: inherit; }
 .ring-num { font-size: 52px; font-weight: 200; line-height: 1; letter-spacing: -2px; }
 .ring-sub { font-size: 12px; color: var(--muted); }
 .baby-art { flex-shrink: 1; min-width: 0; max-width: 168px; height: auto; }
-.fruit { background: #fff; border-radius: 20px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
+.fruit { background: #fff; border-radius: 20px; padding: 10px 14px 6px; display: flex; flex-direction: column; }
+.fruit-row { display: flex; align-items: center; gap: 12px; }
+.real-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: none; border-top: 1px solid var(--line); background: transparent; padding: 10px 0 6px; margin-top: 8px; min-height: 44px; text-align: left; }
+.real-label { font-size: 12px; color: #55621a; font-weight: 500; }
+.real-vals { display: flex; gap: 8px; }
+.real-vals span { background: var(--lime); border-radius: 12px; padding: 3px 10px; font-size: 14px; white-space: nowrap; }
+.section-label { font-size: 12px; color: var(--muted); margin: 2px 6px -6px; }
+.measure-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; border: none; border-bottom: 1px solid var(--line); background: transparent; padding: 12px 0; text-align: left; min-height: 44px; }
+.measure-row:last-child { border-bottom: none; }
+.measure-row.on b { color: #55621a; }
+.measure-row small { color: var(--muted); font-size: 12px; }
+.measure-note { display: block; }
+.measure-vals { font-size: 14px; white-space: nowrap; }
 .fruit-art { flex-shrink: 0; }
 .fruit-name { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .fruit-name span { font-size: 12px; color: var(--muted); }

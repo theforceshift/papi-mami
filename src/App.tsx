@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cloudStore, localStore, supabase, type Session, type Store } from "./lib/store";
-import type { Expense, JournalEntry, Milestone, Settings } from "./lib/types";
+import type { Expense, JournalEntry, Measurement, Milestone, Settings } from "./lib/types";
 import { Journey } from "./components/Journey";
 import { ExpenseTab } from "./components/ExpenseTab";
 import { ExpenseForm } from "./components/ExpenseForm";
 import { JournalTab } from "./components/JournalTab";
 import { JournalForm } from "./components/JournalForm";
-import { MilestoneForm, SettingsForm } from "./components/Forms";
+import { MeasurementForm, MilestoneForm, SettingsForm } from "./components/Forms";
 import { Login } from "./components/Login";
 import { errorText } from "./components/common";
 
@@ -16,6 +16,7 @@ type Sheet =
   | { kind: "journal"; item?: JournalEntry }
   | { kind: "milestone"; item?: Milestone }
   | { kind: "settings" }
+  | { kind: "measurements" }
   | null;
 
 function readTab(): Tab {
@@ -52,6 +53,8 @@ function Main({ store: st, onSignOut }: { store: Store; onSignOut?: () => void }
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [journal, setJournal] = useState<JournalEntry[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [measurements, setMeasurements] = useState<Measurement[]>([]);
+  const [measureMissing, setMeasureMissing] = useState(false);
   const [settings, setSettings] = useState<Settings>({ baby_name: null, conception_date: null, due_date: null, monthly_budget: 5_000_000 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -63,6 +66,14 @@ function Main({ store: st, onSignOut }: { store: Store; onSignOut?: () => void }
       setJournal(j);
       setMilestones(m);
       setSettings(s);
+      // Measurements live in their own table, which may not exist yet: never block the app on it.
+      try {
+        setMeasurements(await st.listMeasurements());
+        setMeasureMissing(false);
+      } catch {
+        setMeasurements([]);
+        setMeasureMissing(true);
+      }
       // First visit: ask for the baby's name and conception date straight away.
       if (!s.due_date) setSheet((cur) => cur ?? { kind: "settings" });
       setError("");
@@ -112,6 +123,8 @@ function Main({ store: st, onSignOut }: { store: Store; onSignOut?: () => void }
           onAddMilestone={() => setSheet({ kind: "milestone" })}
           onOpenMilestone={(m) => setSheet({ kind: "milestone", item: m })}
           onOpenSettings={() => setSheet({ kind: "settings" })}
+          measurements={measurements}
+          onOpenMeasurements={() => setSheet({ kind: "measurements" })}
         />
         {st.mode === "local" && (
           <div className="banner">Đang ở chế độ dùng thử: dữ liệu chỉ lưu trên trình duyệt này.</div>
@@ -132,6 +145,9 @@ function Main({ store: st, onSignOut }: { store: Store; onSignOut?: () => void }
         <JournalForm store={st} dueDate={settings.due_date} initial={sheet.item} milestones={milestones} onClose={() => setSheet(null)} onSaved={done} />
       )}
       {sheet?.kind === "milestone" && <MilestoneForm store={st} initial={sheet.item} onClose={() => setSheet(null)} onSaved={done} />}
+      {sheet?.kind === "measurements" && (
+        <MeasurementForm store={st} dueDate={settings.due_date} items={measurements} unavailable={measureMissing} onClose={() => setSheet(null)} onSaved={done} />
+      )}
       {sheet?.kind === "settings" && <SettingsForm store={st} settings={settings} onClose={() => setSheet(null)} onSaved={done} onSignOut={onSignOut} />}
     </div>
   );

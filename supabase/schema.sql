@@ -77,6 +77,19 @@ drop policy if exists pm_family_all on public.pm_settings;
 create policy pm_family_all on public.pm_settings for all using (public.pm_is_family()) with check (public.pm_is_family());
 -- allowed_users has no policy on purpose: nobody can read or change it from the app.
 
+-- Real baby measurements from check-ups (also in measurements.sql).
+create table if not exists public.pm_measurements (
+  id uuid primary key,
+  date date not null,
+  length_cm numeric,
+  weight_g numeric,
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table public.pm_measurements enable row level security;
+drop policy if exists pm_family_all on public.pm_measurements;
+create policy pm_family_all on public.pm_measurements for all using (public.pm_is_family()) with check (public.pm_is_family());
+
 -- Private bucket for bills, journal photos and milestone photos.
 insert into storage.buckets (id, name, public)
 values ('pm-photos', 'pm-photos', false)
