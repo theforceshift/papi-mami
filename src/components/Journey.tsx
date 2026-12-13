@@ -3,6 +3,7 @@ import type { Store } from "../lib/store";
 import { babySize, parseDate, progress } from "../lib/pregnancy";
 import { dayMonth } from "../lib/format";
 import { ImageIcon, Photo } from "./common";
+import { BabyIllustration, FruitIcon, WeekRing } from "./Illustrations";
 
 interface Props {
   store: Store;
@@ -35,29 +36,39 @@ export function Journey({ store, settings, milestones, onAddMilestone, onOpenMil
   const pos = (date: string) => Math.min(100, Math.max(0, ((parseDate(date).getTime() - lmp) / (280 * DAY)) * 100));
   const latest = [...milestones].sort((a, b) => b.date.localeCompare(a.date))[0];
 
+  const name = settings.baby_name ? `bé ${settings.baby_name}` : "bé";
+
   return (
-    <div className="journey" aria-label="Hành trình thai kỳ">
-      <div className="journey-head">
+    <div className="journey hero" aria-label="Hành trình thai kỳ">
+      <div className="hero-head">
         <div>
-          <div className="journey-sub">
-            {p.daysLeft > 0 ? `Dự sinh ${dayMonth(settings.due_date)}/${settings.due_date.slice(0, 4)}` : "Đã tới ngày dự sinh"}
-          </div>
+          <div className="hero-kicker">Tuần này</div>
           <div className="journey-title">
-            Tuần {p.week}
-            {p.extraDays ? ` + ${p.extraDays} ngày` : ""}
-            {size ? ` · ${settings.baby_name ? `bé ${settings.baby_name}` : "bé"} to bằng ${size.fruit}` : ""}
+            {p.daysLeft > 0 ? `${name[0].toUpperCase()}${name.slice(1)} đang lớn từng ngày` : `Đã tới ngày gặp ${name}`}
           </div>
         </div>
-        <div className="journey-stats">
-          <div>
-            <div className="stat-num">{p.daysLeft}</div>
-            <div className="stat-label">ngày nữa</div>
+        <span className="hero-chip">Tam cá nguyệt {p.trimester}</span>
+      </div>
+      <div className="hero-main">
+        <WeekRing week={p.week} extraDays={p.extraDays} fraction={p.days / 280} />
+        <BabyIllustration trimester={p.trimester as 1 | 2 | 3} />
+      </div>
+      {size && (
+        <div className="fruit">
+          <FruitIcon />
+          <div className="fruit-name">
+            <span>Bé to bằng</span>
+            <strong>{size.fruit}</strong>
           </div>
-          <div className="hide-mobile">
-            <div className="stat-num">{p.trimester}</div>
-            <div className="stat-label">tam cá nguyệt</div>
+          <div className="fruit-stats">
+            <div><b>{size.length.replace("~", "")}</b><span>dài</span></div>
+            <div><b>{size.weight.replace("~", "")}</b><span>nặng</span></div>
           </div>
         </div>
+      )}
+      <div className="hero-dates">
+        <span>{`Dự sinh ${dayMonth(settings.due_date)}/${settings.due_date.slice(0, 4)}`}</span>
+        <span>{p.daysLeft > 0 ? `Còn ${p.daysLeft} ngày` : "Đã tới ngày dự sinh"}</span>
       </div>
       <div className="track">
         {milestones.map((m) => (

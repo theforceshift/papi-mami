@@ -1,14 +1,14 @@
 :root {
-  --bg: #ececef;
+  --bg: #f6f1eb;
   --card: #ffffff;
-  --soft: #f4f4f6;
-  --line: #f0f0f2;
+  --soft: #f7f2ec;
+  --line: #f3eee8;
   --ink: #232326;
-  --muted: #6e6e75;
+  --muted: #6e625a;
   --lime: #ddf55b;
   --pink: #ff7fa2;
   --radius: 24px;
-  --shadow: 0 2px 14px rgba(0, 0, 0, 0.04);
+  --shadow: 0 2px 14px rgba(120, 80, 50, 0.06);
   font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -25,6 +25,7 @@ a { color: inherit; }
 
 /* ---------- sticky header ---------- */
 .top { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 16px 0 12px; display: flex; flex-direction: column; gap: 12px; }
+.below-top { display: flex; flex-direction: column; gap: 12px; margin-bottom: 4px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .logo { font-weight: 600; font-size: 16px; }
 .tabs { display: flex; gap: 2px; background: var(--card); padding: 4px; border-radius: 24px; box-shadow: var(--shadow); }
@@ -41,12 +42,39 @@ a { color: inherit; }
 .stat-label { font-size: 11px; color: var(--muted); }
 .track { position: relative; height: 64px; }
 .ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; display: flex; align-items: flex-end; justify-content: space-between; }
-.tick { width: 3px; border-radius: 2px; background: #e2e2e6; height: 10px; }
+.tick { width: 3px; border-radius: 2px; background: #ede4da; height: 10px; }
 .tick.big { height: 20px; }
 .tick.done { background: var(--lime); }
 .tick.now { background: var(--ink); }
 .mile { position: absolute; top: 0; transform: translateX(-50%); width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); background: #ffe3ea; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .mile img { width: 100%; height: 100%; object-fit: cover; }
+/* "Tuần này" hero: very soft peach-to-white wash, ring + baby, fruit comparison */
+.hero { background: linear-gradient(165deg, #ffefe4 0%, #fff8f2 45%, #ffffff 100%); border-radius: 28px; padding: 18px 18px 12px; gap: 14px; }
+.hero-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.hero-kicker { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+.hero-chip { flex-shrink: 0; font-size: 12px; background: #fff; border-radius: 20px; padding: 6px 12px; color: #5e4e44; }
+.hero-main { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ring { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+.ring svg { position: absolute; inset: 0; }
+.ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-num { font-size: 52px; font-weight: 200; line-height: 1; letter-spacing: -2px; }
+.ring-sub { font-size: 12px; color: var(--muted); }
+.baby-art { flex-shrink: 1; min-width: 0; max-width: 168px; height: auto; }
+.fruit { background: #fff; border-radius: 20px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
+.fruit-art { flex-shrink: 0; }
+.fruit-name { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.fruit-name span { font-size: 12px; color: var(--muted); }
+.fruit-name strong { font-size: 17px; font-weight: 500; }
+.fruit-stats { display: flex; gap: 14px; text-align: right; }
+.fruit-stats div { display: flex; flex-direction: column; }
+.fruit-stats b { font-size: 18px; font-weight: 300; white-space: nowrap; }
+.fruit-stats span { font-size: 11px; color: var(--muted); }
+.hero-dates { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+@media (min-width: 721px) {
+  .hero { display: grid; grid-template-columns: 330px minmax(0, 1fr); column-gap: 28px; }
+  .hero-head { grid-column: 1 / -1; }
+  .hero-main { grid-row: span 4; }
+}
 .journey-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
 .chip-btn { min-height: 32px; padding: 0 12px; border-radius: 16px; border: none; background: var(--soft); font-size: 12px; }
 
